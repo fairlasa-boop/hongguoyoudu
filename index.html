@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>「番茄」爆改「红果」，数说AI短剧变形记</title>
+  <style>
+    :root {
+      --bg-page: #FAF8FA;
+      --bg-card: #FFFFFF;
+      --text-primary: #1E1B24;
+      --text-secondary: #534D5E;
+      --text-muted: #847D8F;
+      --border-light: #EAE5EE;
+
+      --c-coral: #F25C69;
+      --c-rose: #E4479E;
+      --c-orchid: #CC42BB;
+      --c-violet: #854FD0;
+      --c-indigo: #6757CC;
+      --c-gray-purple: #C1B6BE;
+
+      --grad-brand: linear-gradient(90deg, #F25C69 0%, #E4479E 45%, #854FD0 100%);
+      --grad-vert: linear-gradient(180deg, #F25C69 0%, #CC42BB 55%, #6757CC 100%);
+
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+
+      /* 正文与所有图表统一栏宽 */
+      --col-main: 720px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.92;
+      letter-spacing: 0.015em;
+    }
+
+    body.splash-lock {
+      overflow: hidden;
+    }
+
+    /* ========================
+       开屏动画（报刊分镜感 · 番茄爆改红果）
+       ======================== */
+    .splash {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background-color: var(--bg-page);
+      background-image:
+        linear-gradient(to right, rgba(103, 87, 204, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(103, 87, 204, 0.035) 1px, transparent 1px);
+      background-size: 36px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: pointer;
+      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.45s ease;
+      will-change: transform, opacity;
+    }
+
+    .splash.is-leaving {
+      transform: translateY(-102%);
+      pointer-events: none;
+    }
+
+    .splash.is-done {
+      display: none;
+    }
+
+    /* 顶部进度细线 */
+    .splash-progress {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 0%;
+      background: var(--grad-brand);
+      animation: splashBar 2.55s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    }
+
+    /* 四角报刊裁切准星 */
+    .splash-mark {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .splash-mark::before,
+    .splash-mark::after {
+      content: "";
+      position: absolute;
+      background: var(--c-indigo);
+    }
+
+    .splash-mark::before {
+      top: 6px;
+      left: 0;
+      width: 14px;
+      height: 1px;
+    }
+
+    .splash-mark::after {
+      top: 0;
+      left: 6px;
+      width: 1px;
+      height: 14px;
+    }
+
+    .splash-mark.tl { top: 24px; left: 24px; }
+    .splash-mark.tr { top: 24px; right: 24px; }
+    .splash-mark.bl { bottom: 24px; left: 24px; }
+    .splash-mark.br { bottom: 24px; right: 24px; }
+
+    .splash-skip {
+      position: absolute;
+      top: 22px;
+      right: 52px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      padding: 5px 14px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .splash-skip:hover {
+      color: var(--c-indigo);
+      border-color: var(--c-indigo);
+    }
+
+    .splash-stage {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* 3D 翻卡舞台：网文书页 -> 爆改印章 -> 红果剧屏 */
+    .flip-scene {
+      position: relative;
+      width: 224px;
+      height: 152px;
+      perspective: 900px;
+      margin-bottom: 30px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      animation: cardMorph 2.5s cubic-bezier(0.64, 0, 0.36, 1) forwards;
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      box-shadow: 0 10px 28px rgba(103, 87, 204, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 18px 20px;
+    }
+
+    .flip-face::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .face-front::before {
+      background: linear-gradient(90deg, #F25C69 0%, #E4479E 100%);
+    }
+
+    .face-back {
+      transform: rotateY(180deg);
+      border-color: rgba(103, 87, 204, 0.28);
+    }
+
+    .face-back::before {
+      background: var(--grad-brand);
+    }
+
+    /* 正面：番茄网文排版条 */
+    .novel-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 96px;
+      text-align: left;
+    }
+
+    .novel-tag {
+      font-family: var(--font-serif);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--c-coral);
+      letter-spacing: 0.04em;
+    }
+
+    .novel-bar {
+      height: 5px;
+      background: #EFEBF3;
+      border-radius: 2px;
+      transform-origin: left center;
+      animation: lineWrite 0.65s ease forwards;
+    }
+
+    .novel-bar.b1 { width: 100%; animation-delay: 0.1s; }
+    .novel-bar.b2 { width: 82%; animation-delay: 0.2s; }
+    .novel-bar.b3 { width: 92%; animation-delay: 0.3s; }
+    .novel-bar.b4 { width: 60%; background: rgba(242, 92, 105, 0.32); animation-delay: 0.4s; }
+
+    /* 背面：红果短剧播放器 */
+    .drama-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 96px;
+      text-align: left;
+    }
+
+    .drama-tag {
+      font-family: var(--font-serif);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--c-indigo);
+      letter-spacing: 0.04em;
+    }
+
+    .drama-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .drama-track {
+      position: relative;
+      height: 5px;
+      width: 100%;
+      background: #EFEBF3;
+      overflow: hidden;
+    }
+
+    .drama-track-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: var(--grad-brand);
+      animation: trackPlay 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.45s forwards;
+    }
+
+    /* 中段“爆改”印刷印章 */
+    .stamp-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 4;
+      padding: 4px 14px;
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #FFFFFF;
+      background: var(--c-coral);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 6px 18px rgba(242, 92, 105, 0.28);
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.9) rotate(-14deg);
+      animation: stampSnap 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+
+    /* 开屏标题 */
+    .splash-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 4.2vw, 2.05rem);
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 0;
+      color: var(--text-primary);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: splashFadeUp 0.55s ease 0.2s forwards;
+    }
+
+    .splash-heading .hl-t {
+      color: var(--c-coral);
+    }
+
+    .splash-heading .hl-h {
+      color: var(--c-indigo);
+    }
+
+    .splash-sub {
+      margin: 10px 0 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.16em;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: splashFadeUp 0.5s ease 1.45s forwards;
+    }
+
+    .splash-tip {
+      margin-top: 28px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      opacity: 0;
+      animation: splashFadeUp 0.45s ease 0.6s forwards;
+    }
+
+    @keyframes splashBar {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    @keyframes lineWrite {
+      0% { transform: scaleX(0); opacity: 0.3; }
+      100% { transform: scaleX(1); opacity: 1; }
+    }
+
+    @keyframes cardMorph {
+      0% { transform: translateY(12px) rotateY(0deg) scale(0.95); opacity: 0; }
+      14% { transform: translateY(0) rotateY(0deg) scale(1); opacity: 1; }
+      38% { transform: translateY(0) rotateY(0deg) scale(1); opacity: 1; }
+      46% { transform: translateY(-4px) rotateY(14deg) scale(0.96); opacity: 1; }
+      62% { transform: translateY(0) rotateY(180deg) scale(1.03); opacity: 1; }
+      70% { transform: translateY(0) rotateY(180deg) scale(1); opacity: 1; }
+      100% { transform: translateY(0) rotateY(180deg) scale(1); opacity: 1; }
+    }
+
+    @keyframes stampSnap {
+      0%, 34% { opacity: 0; transform: translate(-50%, -50%) scale(1.85) rotate(-14deg); }
+      42% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-8deg); }
+      52% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(-8deg); }
+      60%, 100% { opacity: 0; transform: translate(-50%, -68%) scale(0.88) rotate(-4deg); }
+    }
+
+    @keyframes trackPlay {
+      0% { width: 0%; }
+      100% { width: 78%; }
+    }
+
+    @keyframes splashFadeUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ========================
+       顶部阅读进度条 & 纸感正文壳
+       ======================== */
+    .reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0%;
+      height: 3px;
+      background: var(--grad-brand);
+      z-index: 1000;
+      transition: width 0.08s linear;
+    }
+
+    .page-shell {
+      max-width: 960px;
+      margin: 28px auto 48px;
+      background: var(--bg-card);
+      position: relative;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 2px 24px rgba(103, 87, 204, 0.04);
+    }
+
+    .page-shell::before {
+      content: "";
+      display: block;
+      height: 5px;
+      width: 100%;
+      background: var(--grad-brand);
+    }
+
+    /* 简洁刊头（与正文、图表完全同宽） */
+    .article-header {
+      max-width: calc(var(--col-main) + 64px);
+      margin: 0 auto;
+      padding: 56px 32px 32px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .title-bar {
+      width: 5px;
+      flex-shrink: 0;
+      background: var(--grad-vert);
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 4.2vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.34;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .article-title .title-sub {
+      display: block;
+      font-size: 0.78em;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .article-authors {
+      margin: 0 0 24px 23px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .header-divider {
+      height: 1px;
+      width: 100%;
+      background: var(--grad-brand);
+      opacity: 0.55;
+    }
+
+    /* 正文容器 */
+    .article-body {
+      padding: 12px 32px 72px;
+    }
+
+    .article-body p {
+      max-width: var(--col-main);
+      margin: 0 auto 1.45em;
+      font-size: 1.03125rem;
+      color: var(--text-primary);
+      text-align: left;
+    }
+
+    /* 章节标题 */
+    .section-heading {
+      max-width: var(--col-main);
+      margin: 64px auto 26px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .section-bar {
+      width: 4px;
+      height: 24px;
+      flex-shrink: 0;
+      background: var(--grad-vert);
+    }
+
+    .section-heading h2 {
+      font-family: var(--font-serif);
+      font-size: 1.48rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    /* 图表容器：与报道正文完全同宽，所有图片统一宽度 */
+    .chart-figure {
+      max-width: var(--col-main);
+      margin: 40px auto;
+      text-align: center;
+    }
+
+    .chart-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+      cursor: zoom-in;
+      transition: opacity 0.2s ease;
+    }
+
+    .chart-figure img:hover {
+      opacity: 0.96;
+    }
+
+    .chart-hint {
+      max-width: var(--col-main);
+      margin: 8px auto 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* 内联数据高亮 */
+    .hl-violet {
+      font-weight: 600;
+      color: var(--c-indigo);
+    }
+
+    .hl-rose {
+      font-weight: 600;
+      color: var(--c-rose);
+    }
+
+    /* 延伸互动：短剧经营模拟器 */
+    .interactive-card {
+      max-width: var(--col-main);
+      margin: 48px auto 0;
+      padding: 24px 28px;
+      background: #FAF8FA;
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--c-indigo);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .interactive-meta {
+      flex: 1;
+    }
+
+    .interactive-kicker {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--c-rose);
+      margin: 0 0 6px;
+    }
+
+    .interactive-title {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 6px;
+      line-height: 1.4;
+    }
+
+    .interactive-desc {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.65;
+    }
+
+    .interactive-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #FFFFFF;
+      background: var(--c-indigo);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .interactive-btn:hover {
+      background: var(--c-violet);
+    }
+
+    /* 页脚 */
+    .article-footer {
+      max-width: var(--col-main);
+      margin: 56px auto 0;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-light);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+    }
+
+    .palette-bar {
+      display: flex;
+      height: 3px;
+      margin-bottom: 16px;
+    }
+
+    .palette-bar span {
+      flex: 1;
+    }
+
+    .footer-tools {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .replay-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .replay-btn:hover {
+      color: var(--c-indigo);
+    }
+
+    /* 全屏看图灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(20, 18, 26, 0.9);
+      display: none;
+      flex-direction: column;
+      pointer-events: none;
+    }
+
+    .lightbox.open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    .lightbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: rgba(20, 18, 26, 0.96);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      color: #F4F2F7;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .lightbox-title {
+      font-size: 0.9rem;
+      color: #D8D3E0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lightbox-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .lightbox-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      font-size: 0.8125rem;
+      font-family: inherit;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .lightbox-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .lightbox-btn.primary {
+      background: var(--c-indigo);
+      border-color: var(--c-indigo);
+    }
+
+    .lightbox-btn.primary:hover {
+      background: var(--c-violet);
+      border-color: var(--c-violet);
+    }
+
+    .lightbox-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 24px 20px 48px;
+      text-align: center;
+    }
+
+    .lightbox-body img {
+      display: block;
+      max-width: min(1040px, 94vw);
+      width: auto;
+      height: auto;
+      margin: 0 auto;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .lightbox-loading {
+      display: none;
+      color: #D8D3E0;
+      font-size: 0.875rem;
+      padding: 40px 0;
+    }
+
+    .lightbox.loading .lightbox-loading {
+      display: block;
+    }
+
+    .lightbox.loading .lightbox-body img {
+      opacity: 0;
+    }
+
+    /* 移动端适配 */
+    @media (max-width: 768px) {
+      .page-shell {
+        margin: 0;
+        border: none;
+        box-shadow: none;
+      }
+
+      .article-header {
+        padding: 36px 20px 24px;
+      }
+
+      .article-authors {
+        margin-left: 0;
+      }
+
+      .article-body {
+        padding: 8px 20px 56px;
+      }
+
+      .chart-figure {
+        margin: 30px auto;
+      }
+
+      .interactive-card {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+        gap: 16px;
+      }
+
+      .interactive-btn {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .splash-skip {
+        top: 18px;
+        right: 44px;
+      }
+
+      .lightbox-bar {
+        padding: 12px 16px;
+      }
+
+      .lightbox-body {
+        padding: 16px 10px 36px;
+      }
+
+      .lightbox-body img {
+        max-width: 100%;
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="splash-lock">
+
+  <!-- 开屏动画：番茄网文 -> 爆改 -> 红果短剧 -->
+  <div class="splash" id="splash" role="presentation" aria-label="开屏动画">
+    <div class="splash-progress" id="splashProgress"></div>
+    <span class="splash-mark tl" aria-hidden="true"></span>
+    <span class="splash-mark tr" aria-hidden="true"></span>
+    <span class="splash-mark bl" aria-hidden="true"></span>
+    <span class="splash-mark br" aria-hidden="true"></span>
+    <button class="splash-skip" id="splashSkip" type="button">跳过 →</button>
+
+    <div class="splash-stage">
+      <div class="flip-scene" aria-hidden="true">
+        <div class="stamp-badge">爆改</div>
+        <div class="flip-card">
+          <!-- 正面：番茄网文 -->
+          <div class="flip-face face-front">
+            <svg width="64" height="68" viewBox="0 0 64 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="2" width="32" height="44" rx="5" fill="#FAF8FA" stroke="#E2DAE8" stroke-width="1.5"/>
+              <path d="M29 2 H39 V17 L34 13 L29 17 Z" fill="#F25C69"/>
+              <path d="M6 45 C6 27 20 18 36 18 C51 18 60 28 60 42 C60 56 46 63 31 63 C16 63 6 56 6 45 Z" fill="#F25C69"/>
+              <ellipse cx="24" cy="35" rx="2.5" ry="4.5" transform="rotate(-22 24 35)" fill="#FFFFFF" fill-opacity="0.9"/>
+              <ellipse cx="34" cy="32" rx="2.5" ry="4.5" transform="rotate(6 34 32)" fill="#FFFFFF" fill-opacity="0.9"/>
+              <ellipse cx="44" cy="36" rx="2.5" ry="4.5" transform="rotate(28 44 36)" fill="#FFFFFF" fill-opacity="0.9"/>
+            </svg>
+            <div class="novel-lines">
+              <div class="novel-tag">「番茄」小说</div>
+              <div class="novel-bar b1"></div>
+              <div class="novel-bar b2"></div>
+              <div class="novel-bar b3"></div>
+              <div class="novel-bar b4"></div>
+            </div>
+          </div>
+
+          <!-- 背面：红果短剧 -->
+          <div class="flip-face face-back">
+            <svg width="64" height="68" viewBox="0 0 64 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="spFruit" x1="8" y1="10" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#F25C69"/>
+                  <stop offset="50%" stop-color="#E4479E"/>
+                  <stop offset="100%" stop-color="#6757CC"/>
+                </linearGradient>
+              </defs>
+              <path d="M18 10 C26 5 54 22 59 30 C64 38 62 49 54 56 C46 63 20 67 12 62 C4 57 3 36 6 24 C8 16 11 13 18 10 Z" fill="url(#spFruit)"/>
+              <path d="M25 25 C25 22.5 27.8 21 30 22.4 L46 32.5 C48.2 33.9 48.2 37.1 46 38.5 L30 48.6 C27.8 50 25 48.5 25 46 Z" fill="#FFFFFF"/>
+            </svg>
+            <div class="drama-meta">
+              <div class="drama-tag">「红果」短剧</div>
+              <div class="drama-sub">4人 · 7天成片</div>
+              <div class="drama-track">
+                <div class="drama-track-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="splash-heading"><span class="hl-t">「番茄」</span>爆改<span class="hl-h">「红果」</span></p>
+      <p class="splash-sub">数说AI短剧变形记</p>
+      <p class="splash-tip">轻点屏幕进入正文</p>
+    </div>
+  </div>
+
+  <div class="reading-progress" id="progressBar"></div>
+
+  <div class="page-shell">
+    <header class="article-header">
+      <div class="title-wrap">
+        <div class="title-bar" aria-hidden="true"></div>
+        <h1 class="article-title">
+          「番茄」爆改「红果」
+          <span class="title-sub">数说AI短剧变形记</span>
+        </h1>
+      </div>
+      <p class="article-authors">盛旸 · 任影 · 康佳鑫 · 李姗珊 · 王文静</p>
+      <div class="header-divider" aria-hidden="true"></div>
+    </header>
+
+    <main class="article-body">
+      <p>这一世，秦海的生活堪称一场噩梦。他被妻子蒙骗了几十年，替别人养大了女儿，房子、车子也被人占尽，真相揭开时，他悲愤难平，急火攻心。</p>
+      <p>另一世，秦海有了一个新名字“张生”。这一次，他不是个好人：年轻时游手好闲、偷鸡摸狗，连累了大哥和侄子，直到垂垂老矣，虽已家财万贯，却众叛亲离。</p>
+      <p>初恋退婚、嫂子跳崖、分家反目、潦倒一世……在红果短剧上，“秦海”和“张生”还有23个不同的名字，23种不同的“前世”，却有着相似的“今生”：重回千禧年前后，觉醒异能，投身水产生意，暴富、复仇、逆风翻盘，夺回属于自己的一切。</p>
+
+      <!-- 图1：一本《赶海》，25种短剧人生 -->
+      <figure class="chart-figure" data-first="true">
+        <img src="images/fig01.webp" alt="一本《赶海》，25种短剧人生" loading="lazy" />
+      </figure>
+
+      <p>这25部设定相似的赶海短剧，只是AI短剧市场快速膨胀的一个缩影。</p>
+      <p>据QuestMobile监测，2026年7月，红果短剧独立App手机端日活跃用户数达到<span class="hl-violet">1.68亿</span>，同比增长107%，比腾讯视频、爱奇艺、优酷、芒果TV四款长视频App日活跃用户数之和还高出约1300万。</p>
+      <p>红果短剧的内容生态也在迅速更迭。2026年4月，60集AI短剧《菩提临世真人AI版》以近9000万热度登顶红果短剧热播榜。如今，红果12月热播榜上的99部作品中，真人短剧占比不超过1/5。</p>
+      <p>如此迅速扩张的AI短剧市场里，故事都从哪里来？一部又一部相似的短剧背后，又藏着怎样的“造剧法则”？</p>
+
+      <!-- 第一章 -->
+      <div class="section-heading">
+        <div class="section-bar" aria-hidden="true"></div>
+        <h2>在「番茄」里，寻找下一颗「红果」</h2>
+      </div>
+
+      <p>要寻找“秦海”和“张生”的前世，还得再往前翻一翻。</p>
+      <p>在番茄小说上，有一本名为《赶海：我的双眼能看透整片大海！》的小说，故事的主人公叫陈子锋，同样有一段不堪回首的往事，同样在人生重来一次时，获得了一双能够看透大海的眼睛。</p>
+      <p>在成为AI短剧的主人公之前，许多人物早已在小说里走完了自己的一生。我们逐一回溯了2026年11月红果必看榜前50名作品的小说来源，发现<span class="hl-violet">30本</span>番茄小说对应了<span class="hl-violet">38个</span>上榜席位。其中，8本小说各自有两季改编作品同时上榜。</p>
+
+      <!-- 图2：红果短剧的故事从哪来？ -->
+      <figure class="chart-figure">
+        <img src="images/fig02.webp" alt="红果短剧的故事从哪来？" loading="lazy" />
+      </figure>
+
+      <p>一本小说可以在红果结出不止一颗果实。但一颗热门的“番茄”，一定能结出一颗热门的“红果”吗？</p>
+      <p>在读人数断层领先、接近200万的番茄小说《恐怖游戏：开局废物吓哭全球》，其对应短剧仅位列第26名。而占据榜单前两名的《万妖图录传》第十四季和第十五季，其原著在读人数仅33.9万。即便是只有一万余人在读的“小番茄”，也有机会跻身红果必看榜，结出一颗“大红果”。</p>
+
+      <!-- 图3：小「番茄」能结出大「红果」吗？ -->
+      <figure class="chart-figure">
+        <img src="images/fig03.webp" alt="小「番茄」能结出大「红果」吗？" loading="lazy" />
+      </figure>
+
+      <p>如果聚焦在这份红果“必看榜”选中什么样的番茄小说，依然有一个共同点：有九成的在读人数超过了两万。</p>
+      <p>两万，恰好也是AI短剧制作人杨陀为自己划下的一道选题门槛：“一本小说能让上万的读者追读下去，意味着它的故事和题材已经经受过一轮市场检验。相较于从零开始创作，选择这样的作品进行改编，收益也更有把握。”</p>
+      <p>不过，在读人数反映的是一本小说“已经积累了多少读者”，制作团队需要预判的还有“未来会有多少人愿意看”，相比于单部作品的热度，把握题材的流行趋势或许更能选出“潜力股”。</p>
+
+      <!-- 第二章 -->
+      <div class="section-heading">
+        <div class="section-bar" aria-hidden="true"></div>
+        <h2>爆款故事的流量密码</h2>
+      </div>
+
+      <p>选取2025年12月至2026年11月番茄小说在读人数排名靠前的330部作品，与红果热播榜上的332部漫剧进行题材比对，发现最受欢迎的三类故事出奇一致：奇幻异能、情感家庭和年代现实。</p>
+      <p>其中，奇幻异能类作品在两份榜单上均居首位，分别占比<span class="hl-violet">39.39%</span>和<span class="hl-violet">34.94%</span>。换言之，无论是翻开一本热门网文，还是点进一部热播漫剧，大约每三部作品中，就有一部讲述着超出常识的“玄幻”故事。</p>
+      <p>这背后的原因也并不难理解：在小说里，作者寥寥数笔，让末日降临，让凡人御剑而行，文字留下的空白，只能交给读者的想象力填补。而AI免去了读者“想象的辛苦”，为文字补充上具体的动作、情绪和场景信息，再借由强大的图像生成表现力，让过去受制于成本、难以拍摄的天马行空也有机会“跃然屏上”。</p>
+      <p>《赶海：我的双眼能看透整片大海！》中“看透大海”的奇妙设定便完美契合了这一趋势，除此之外，它还恰好集齐了热门榜单上的三种元素：看透大海的异能，是“玄幻文”；与妻女的生离死别，是“情感文”；重回千禧年、借时代机遇发家致富，则是“年代文”。奇异的设定提供了视觉想象，熟悉的情感与时代背景，又为故事添上了能够引起共鸣的理由。</p>
+      <p>因此，不同的制作团队循着相似的数据、相似的题材偏好找到了《赶海》，一本小说，有了25部“前赴后继”上线的AI短剧。</p>
+
+      <!-- 图4：热门网文与热播漫剧，奇幻类均居首位 -->
+      <figure class="chart-figure">
+        <img src="images/fig04.webp" alt="热门网文与热播漫剧，奇幻类均居首位" loading="lazy" />
+      </figure>
+
+      <p>那么，屏幕另一端，是谁在为《赶海》贡献热度？</p>
+      <p>TGI（Target Group Index，目标群体指数）是市场研究中衡量特定群体对某一特征偏好程度的指标，通常以100为平均水平，高于100意味着该群体在这一特征上偏好更强。</p>
+      <p>根据相关用户画像数据，AI短剧受众在男性、46—50岁、三线及以下城市等群体中表现出较明显的倾向性；从职业特征来看，公务员、教师、医务人员等工作性质偏向长待机、低强度的群体也呈现出一定偏好。</p>
+
+      <!-- 图5：谁更爱看AI短剧？ -->
+      <figure class="chart-figure">
+        <img src="images/fig05.webp" alt="谁更爱看AI短剧？" loading="lazy" />
+      </figure>
+
+      <p>所以，在赶海的改编中，制作团队不会止步于对原著小说的复刻，而是通过改写人物关系、强化戏剧冲突，不断为《赶海》故事叠加新的“爽点”：比如将妻女离散的悲剧改成更有噱头的“嫂子跳崖”，将妻子身亡的遗憾改为更能激发复仇情绪的“妻子背叛”，将原本“天不酬勤”的主角改成前世“败家子”、今生“金手指”的逆袭者……</p>
+      <p>不过，面对同一份小说排行榜和用户画像，在不同时间，制作团队也会作出不同的选择。据杨陀介绍，临近“双十一”等购物节时，考虑到女性消费者的高消费潜力，团队会适当提高女频作品的比重，希望触达更多具有消费意愿的观众，从而获得更多广告分成。将目光投向过去一年的漫剧热播榜，女频作品也在双十一前的10月，占比升至<span class="hl-rose">66.7%</span>，达到统计期内最高值。</p>
+
+      <!-- 图6：热播榜上的“她”力量 -->
+      <figure class="chart-figure">
+        <img src="images/fig06.webp" alt="热播榜上的“她”力量" loading="lazy" />
+      </figure>
+
+      <p>从观众喜欢看什么，到观众可能为什么消费，制作团队在挑选“番茄”小说时，已经开始估量一个故事未来能够带来的“红果”收益。但在这些预期变成收入之前，他们需要先为这个故事算一笔真金白银的账。</p>
+
+      <!-- 第三章 -->
+      <div class="section-heading">
+        <div class="section-bar" aria-hidden="true"></div>
+        <h2>为一颗热门「番茄」买单</h2>
+      </div>
+
+      <p>为了买下一本心仪小说的改编权，制作团队有时需要花掉一部剧一半以上的制作预算。</p>
+      <p>以杨陀团队的制作成本为例，一部时长约120分钟的AI短剧，算力开支约为2万元，人力开支约为1万元。如果购买小说改编权花费1万元，那么整部剧的制作成本约为<span class="hl-violet">4万元</span>。而当版权费涨至4万元，同样的人手、同样的制作周期、同样长度的一部剧，成本便来到了<span class="hl-rose">7万元</span>，增加了75%。</p>
+
+      <!-- 图7：拆开一颗大“红果” -->
+      <figure class="chart-figure">
+        <img src="images/fig07.webp" alt="拆开一颗大“红果”" loading="lazy" />
+      </figure>
+
+      <p>此时，买下一个故事，会比把它拍出来还贵。</p>
+      <p>“即便愿意出这个价钱，也未必能买到心仪的好故事。制作方挑选小说的同时，小说平台也在挑选制作方。”杨陀补充。一些优质小说IP的版权往往需要“面谈”，故事打算怎么改，此前做出过什么质量的作品，都是小说平台考量的因素。</p>
+      <p>那么，花上大半的制作预算，换一本热门小说的改编权，究竟值不值得？这笔账，最终还要算到作品上线后的播放量上。</p>
+      <p>在依靠广告分成获取收益的免费短剧生意里，播放量是制作方收回成本的重要依据。平均每一万次播放能够带来多少收入，被从业者称为“万播收益”。</p>
+      <p>据公开报道的测算，按照每部4万至7万元的制作成本，以及不同水平的万播收益计算，一部AI短剧需要获得约3030万次到2.02亿次播放，才可能收回制作成本。而随着大量AI短剧涌入市场，单部自然流量被摊薄，有效观看时长、广告曝光降低，万播收益正越来越“不值钱”。</p>
+
+      <!-- 图8：一部AI短剧要播多少次才能回本？ -->
+      <figure class="chart-figure">
+        <img src="images/fig08.webp" alt="一部AI短剧要播多少次才能回本？" loading="lazy" />
+      </figure>
+
+      <p>也就是说，如果一部剧的版权费从1万元涨到4万元，制作方就需要额外获得2273万至8700万次播放，才能弥补这3万元的成本差额。</p>
+      <p>这样的播放量，对短剧观众而言或许并不陌生——打开推荐页，动辄数千万、上亿的热度数字并不少见。但这些被看到的热闹数字，其实只是极少数。</p>
+      <p>据DataEye研究院统计，2026年11月，抖音原生端上线了约6.72万部AI剧及漫剧。其中，超过八成的新剧当月新增播放量不足100万次，合计仅贡献了全部新剧新增播放量的2.28%。</p>
+      <p>与之形成鲜明对比的是，占同期新剧总数<span class="hl-violet">1.55%</span>的头部作品，当月新增播放量均达到5000万次，拿走了近三分之二的新增播放量。其中，仅占新剧总数<span class="hl-rose">0.76%</span>的播放破亿作品，分走了一半以上的新增播放量。</p>
+
+      <!-- 图9：不到2%的新剧贡献近2/3的新增播放 -->
+      <figure class="chart-figure">
+        <img src="images/fig09.webp" alt="不到2%的新剧贡献近2/3的新增播放" loading="lazy" />
+      </figure>
+
+      <p>少数头部作品拿走大部分新增播放，爆款续集和成熟 IP 更容易持续吸引观众；缺少知名度和用户基础的全新作品，很难在流量竞赛中分得一杯羹。因此，在这样一个高强度的流量竞技场里，已经积累的读者、经过市场检验的热门小说，则极有可能成为短剧争夺流量的筹码。</p>
+      <p>只是，热门IP在为一部短剧增加市场胜算的同时，也抬高了它的回本门槛。制作团队需要仔细权衡，一个好故事能够多带来多少观众，又是否足以抵消为它多付出的那笔钱。</p>
+
+      <!-- 第四章 -->
+      <div class="section-heading">
+        <div class="section-bar" aria-hidden="true"></div>
+        <h2>流水线上造「红果」</h2>
+      </div>
+
+      <p>一部AI短剧的生产，已经形成了一套相对固定的流程：挑选网文IP、改编剧本，资产制作，视频生成、剪辑和审核上线。拿到《赶海》的小说版权，小说里的陈子锋，终于要来到属于自己的“真实世界”了。</p>
+      <p>过去，这意味着选角定妆、勘景、服化道筹备、现场拍摄等多个环节。而如今，在AI短剧的生产线上，从演员的五官到身后的布景，从人物的一颦一笑到镜头的推拉摇移，大多可以在电脑屏幕前完成。随着片场变成电脑，围绕片场展开的人员分工也随之改变。</p>
+
+      <!-- 图10：剧集生产流程正在被改写 -->
+      <figure class="chart-figure">
+        <img src="images/fig10.webp" alt="剧集生产流程正在被改写" loading="lazy" />
+      </figure>
+
+      <p>从文字到画面，首先要做的是将小说改写成剧本。“在AI的辅助下，一名编剧一天便可以完成一部小说的剧本改编。”杨陀介绍，小说中大段的心理活动描写被删减，人物的动作、情绪和所处的环境细化成更具有“画面感”的语言。剧本初步成形后，制作团队会一起围读，梳理故事脉络，为主要角色撰写人物小传，反复推敲人物的行为是否符合其性格，前后的情节能否自洽。</p>
+      <p>当一个人物在剧本里“立”住了，接下来，就要让他在屏幕上“长”出来。</p>
+      <p>这往往伴随着反复的“抽卡”。即使输入相同的指令，AI每次生成的画面也可能有所不同，制作人员需要从多次生成的结果中挑选出符合预期的素材，业内将这一过程形象地称为“抽卡”。</p>
+      <p>人物资产制作并非完全依赖AI直接生成，番茄提供了人脸资产库，公司内部也设有专门的资产部门，积累了大量与明星面孔不相似的人物素材。但每部短剧都不能直接使用素材库中的完整人物形象，而要从不同素材中提取五官特征，重新组合、融合，形成符合角色设定的新面孔。每部剧的人物形象确定后，也会被收录进公司的自建资产库，供后续制作调用。</p>
+      <p>仅仅是确定一张脸，杨陀的团队就要经历至少20轮“抽卡”。</p>
+      <p>有了人物，再配齐声音、场景和道具，便可以“开拍”了。制作人员将提前准备好的素材输入视频生成模型，再通过提示词描述人物的动作、神态和镜头的运动方式，连同台词一起生成。</p>
+      <p>单个镜头抽得再好，剪在一起也未必能讲好一个故事。上一个镜头中人物站在哪里，光从哪个方向打来，到了下一个镜头都得对得上。为了不让观众“出戏”，制作人员需要反复调整提示词和参考素材。</p>
+      <p>只是，每一次重新生成，都意味着一笔新的算力开支。进入批量制作阶段后，杨陀的团队要求成熟的AI图像生成师尽量将“抽卡”成功率控制在“两抽一”左右，即平均生成两次，就要有一次能派上用场。如果还抽不到满意的画面，便需要及时上报，由团队协助解决。</p>
+      <p>最后，经过人工剪辑，配上背景音乐和字幕，一部AI短剧便基本成形。</p>
+      <p>走完这一整套流程需要多久？答案是：四个人，一周左右。</p>
+      <p>“周一开一本新的小说，周五交付审核”，是杨陀团队常规的生产节奏。一名主创统筹全剧，三名视频生成师分头制作。半天到一天备齐人物、场景和道具，随后三至四天集中进行视频制作、剪辑和内部审核，一部时长约120分钟的短剧便可以交付。</p>
+
+      <!-- 图11：一部AI短剧的生产流水线 -->
+      <figure class="chart-figure">
+        <img src="images/fig11.webp" alt="一部AI短剧的生产流水线" loading="lazy" />
+      </figure>
+
+      <p>即便时间如此紧张，主创仍要有“把开头前三十秒、前三集打磨十多遍的耐心”。毕竟，观众随时都可能划走。</p>
+      <p>杨陀分享了自己的创作经历，刚入行时，名校广播电视学专业毕业的他曾尝试在一部AI短剧中用一分钟的长镜头致敬《爱乐之城》，精心设计的镜头，却没能换来预期的市场反馈。</p>
+      <p>“同一个IP、同一本小说，我花里胡哨搞了半天，人家一上来就是个鸡飞蛋打的画面，数据明显高于我。”在杨陀看来，短剧有些像广播，观众即来即看，随时也可以离开。为了让不同年龄、不同生活背景的观众都能轻松进入故事，创作者“审美不能小众，要把一切处理成最大众的”。</p>
+      <p>而在留住观众之前，还得先让他们点进来。</p>
+      <p>为此，制作团队还要给短剧套上一个“剧壳”，即封面、标题和内容简介。将红果热播榜上的81个封面和标题拼在一起，还原这些热门作品共同的面孔，我们发现：两位主角搭配醒目的剧名，是短剧封面常见的构成；“七零”“八零”交代故事发生的年代，“觉醒”“归来”暗示主人公命运的转折，有些剧名用干脆的一句话，就讲完了故事最吸引人的部分。</p>
+
+      <!-- 图12：AI短剧的“爆款面孔” -->
+      <figure class="chart-figure">
+        <img src="images/fig12.webp" alt="AI短剧的“爆款面孔”" loading="lazy" />
+      </figure>
+
+      <p>至此，一本小说完成了从番茄到红果的旅程。</p>
+      <p>“大家一直觉得AI短剧的优势是成本低，但其实是速度快，因为AI短剧的快速生产带来了投资与收益周转的加速。”杨陀说。只是，短剧生产的速度越来越快，市场变化的速度也不遑多让。</p>
+
+      <!-- 第五章 -->
+      <div class="section-heading">
+        <div class="section-bar" aria-hidden="true"></div>
+        <h2>下一次，去哪里「赶海」？</h2>
+      </div>
+
+      <p>从早期依靠投流驱动付费解锁，到免费观看、广告分成等模式逐渐发展；从国内市场的用户增长，到短剧出海成为新的业务方向，行业的变现逻辑和盈利重点始终在变化。如今，监管也开始深入内容生产和平台分发的具体环节。对于从业者而言，刚刚摸索出的经验，可能很快就需要重新调整。</p>
+      <p>回到最初的那片“海”，25部赶海题材短剧的剧情简介放在一起后，会发现“重生”“千禧年”“系统”“致富”“家人”等词语反复出现。主人公获得异能的方式，可以是妈祖赐福、系统指点，甚至捡到聚宝盆，可无论怎样的奇遇，故事大多通往相似的结局——靠赶海发家致富，改变一家人的命运。</p>
+      <p>相似的故事依然有庞大的市场。在这25部作品中，17部红果热度超过3000万，占比达<span class="hl-violet">68%</span>。</p>
+
+      <!-- 图13：赶海里的“致富”路 -->
+      <figure class="chart-figure">
+        <img src="images/fig13.webp" alt="赶海里的“致富”路" loading="lazy" />
+      </figure>
+
+      <p>但是，当一套经过市场检验的故事被反复搬上屏幕，流水线式的批量生产，也逐渐成为了监管部门重点关注的乱象。</p>
+      <p>2026年12月1日，国家广播电视总局召开微短剧专项治理推进会，部署八个方面的重点治理举措。其中，针对“内容同质化”问题，会议明确要求大幅降低“霸总”“重生”“逆袭”“甜宠”“穿越”等内容占比，限制套路雷同作品集中推荐，并对同质化题材的上榜数量和算法推荐作出要求。</p>
+
+      <!-- 图14：短剧狂奔，风口迭代，监管同行 -->
+      <figure class="chart-figure">
+        <img src="images/fig14.webp" alt="短剧狂奔，风口迭代，监管同行" loading="lazy" />
+      </figure>
+
+      <p>为了响应政策，同样参与《赶海》改编并登上热播榜的杨陀团队，陆续修改了一些带有“重生”“逆袭”字样的标题，原本用来突出主人公异能的“看透大海”，也被调整为强调其“正能量”的“帮助乡邻”。</p>
+      <p>《赶海》的故事里，主角重生之后，拥有了一双能够看透整片大海的眼睛，宝藏藏在哪里，礁石隐于何处，都有了答案。但在故事之外，AI短剧的制作人并没有这样的确定性。</p>
+      <p>从番茄小说里捞起一个故事，再将它送往红果的屏幕，每一次改编与制作，都像是一次真正的赶海：有人满载而归，也有人空手而返。潮水退去之前，谁也无法预知下一次俯身的结果。</p>
+      <p>当我们开玩笑说明年想加入团队时，24岁的杨陀笑了笑：“行业变化太快了，我也不知道明年我在哪，在做什么。”</p>
+
+      <!-- 延伸互动：短剧经营模拟器 -->
+      <aside class="interactive-card" aria-label="延伸互动">
+        <div class="interactive-meta">
+          <p class="interactive-kicker">延伸互动</p>
+          <h3 class="interactive-title">短剧经营模拟器</h3>
+          <p class="interactive-desc">挑网文、算版权、控抽卡、赌流量——亲自上手体验一次从「番茄」到「红果」的造剧与回本之战。</p>
+        </div>
+        <a class="interactive-btn" href="https://fairlasa-boop.github.io/duanjumoniqi/" target="_blank" rel="noopener noreferrer">开始体验 →</a>
+      </aside>
+
+      <footer class="article-footer">
+        <div class="palette-bar" aria-hidden="true">
+          <span style="background:#6757CC"></span>
+          <span style="background:#854FD0"></span>
+          <span style="background:#A947CE"></span>
+          <span style="background:#CC42BB"></span>
+          <span style="background:#E4479E"></span>
+          <span style="background:#E77397"></span>
+          <span style="background:#C1B6BE"></span>
+        </div>
+        <p style="margin:0 0 6px;">注：文中杨陀为化名。</p>
+        <p style="margin:0;">数据与资料来源：国家广播电视总局、国家互联网信息办公室、中国网络视听节目服务协会；QuestMobile、DataEye研究院、巨量引擎；红果短剧、抖音、番茄小说、书荒雷达番茄书库公开数据抓取与整理；界面新闻、第一财经、骨朵网络影视等公开媒体报道及受访者访谈。</p>
+        <div class="footer-tools">
+          <button class="replay-btn" id="replaySplash" type="button">重播开屏动画</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 全屏看图与下载灯箱 -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
+    <div class="lightbox-bar">
+      <span class="lightbox-title" id="lightboxTitle"></span>
+      <div class="lightbox-controls">
+        <a class="lightbox-btn primary" id="lightboxDownload" href="#" download>下载原图</a>
+        <button class="lightbox-btn" id="lightboxClose" type="button">关闭</button>
+      </div>
+    </div>
+    <div class="lightbox-body" id="lightboxBody">
+      <div class="lightbox-loading" id="lightboxLoading">高清原图加载中...</div>
+      <img id="lightboxImg" src="" alt="" />
+    </div>
+  </div>
+
+  <script>
+    /* ========================
+       开屏动画控制
+       ======================== */
+    const splash = document.getElementById('splash');
+    const splashSkip = document.getElementById('splashSkip');
+    const replaySplash = document.getElementById('replaySplash');
+    let splashTimer = null;
+    let splashCleanTimer = null;
+
+    function dismissSplash() {
+      if (!splash || splash.classList.contains('is-leaving') || splash.classList.contains('is-done')) return;
+      clearTimeout(splashTimer);
+      splash.classList.add('is-leaving');
+      document.body.classList.remove('splash-lock');
+      splashCleanTimer = setTimeout(() => {
+        splash.classList.add('is-done');
+      }, 750);
+    }
+
+    function playSplash() {
+      if (!splash) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.body.classList.remove('splash-lock');
+        splash.classList.add('is-done');
+        return;
+      }
+      clearTimeout(splashTimer);
+      clearTimeout(splashCleanTimer);
+      splash.classList.remove('is-done', 'is-leaving');
+      document.body.classList.add('splash-lock');
+
+      // 重新触发内部 CSS 动画
+      const animatedEls = splash.querySelectorAll('.splash-progress, .flip-card, .stamp-badge, .novel-bar, .drama-track-fill, .splash-heading, .splash-sub, .splash-tip');
+      animatedEls.forEach((el) => {
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      });
+
+      splashTimer = setTimeout(dismissSplash, 2600);
+    }
+
+    playSplash();
+
+    if (splashSkip) {
+      splashSkip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dismissSplash();
+      });
+    }
+
+    if (splash) {
+      splash.addEventListener('click', dismissSplash);
+    }
+
+    if (replaySplash) {
+      replaySplash.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        playSplash();
+      });
+    }
+
+    /* ========================
+       顶部阅读进度条
+       ======================== */
+    const progressBar = document.getElementById('progressBar');
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      progressBar.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + '%';
+    }, { passive: true });
+
+    /* ========================
+       图表放大灯箱与下载
+       ======================== */
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxTitle = document.getElementById('lightboxTitle');
+    const lightboxDownload = document.getElementById('lightboxDownload');
+    const lightboxClose = document.getElementById('lightboxClose');
+    const lightboxBody = document.getElementById('lightboxBody');
+
+    async function triggerSilentDownload(src, fileName, btnEl) {
+      if (!src) return;
+      const origText = btnEl ? btnEl.textContent : '';
+      if (btnEl) btnEl.textContent = '下载中...';
+
+      try {
+        const res = await fetch(src, { cache: 'no-cache' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        if (btnEl) {
+          btnEl.textContent = '已开始下载';
+          setTimeout(() => { btnEl.textContent = origText; }, 1800);
+        }
+      } catch (err) {
+        const a = document.createElement('a');
+        a.href = src;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (btnEl) {
+          btnEl.textContent = origText;
+        }
+      }
+    }
+
+    function openLightbox(src, title) {
+      if (!src) return;
+      const fileName = (title ? title.replace(/[\\/:*?"<>|]/g, '') + '.webp' : src.split('/').pop().split('?')[0]);
+      lightboxTitle.textContent = title || '';
+      lightboxDownload.href = src;
+      lightboxDownload.dataset.src = src;
+      lightboxDownload.dataset.filename = fileName;
+      lightboxDownload.setAttribute('download', fileName);
+
+      lightbox.classList.add('open', 'loading');
+      lightboxBody.scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+
+      lightboxImg.onload = () => lightbox.classList.remove('loading');
+      lightboxImg.onerror = () => lightbox.classList.remove('loading');
+      lightboxImg.src = src;
+      lightboxImg.alt = title || '';
+      if (lightboxImg.complete && lightboxImg.naturalWidth > 0) {
+        lightbox.classList.remove('loading');
+      }
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('open', 'loading');
+      lightboxImg.removeAttribute('src');
+      document.body.style.overflow = '';
+    }
+
+    const firstFig = document.querySelector('.chart-figure[data-first="true"]');
+    if (firstFig) {
+      const hint = document.createElement('div');
+      hint.className = 'chart-hint';
+      hint.textContent = '提示：点击任意图表可放大查看；电脑端可点开后下载或右键保存，手机端请放大后长按或到浏览器保存。';
+      firstFig.appendChild(hint);
+    }
+
+    document.addEventListener('click', (e) => {
+      const dlLink = e.target.closest('#lightboxDownload');
+      if (dlLink) {
+        e.preventDefault();
+        const src = dlLink.dataset.src || dlLink.getAttribute('href');
+        const fileName = dlLink.dataset.filename || dlLink.getAttribute('download') || 'chart.webp';
+        triggerSilentDownload(src, fileName, dlLink);
+        return;
+      }
+
+      const img = e.target.closest('.chart-figure img');
+      if (img) {
+        openLightbox(img.getAttribute('src'), img.getAttribute('alt') || '图表');
+      }
+    });
+
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightboxBody.addEventListener('click', (e) => {
+      if (e.target === lightboxBody) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (lightbox.classList.contains('open')) closeLightbox();
+        else dismissSplash();
+      }
+    });
+  </script>
+</body>
+</html>
